@@ -1143,8 +1143,11 @@ function AdminMemberManagement() {
                   <TableHead>Name</TableHead>
                   <TableHead>Roll No</TableHead>
                   <TableHead>Email</TableHead>
+                  <TableHead>Batch</TableHead>
+                  <TableHead>Year</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Wallet Balance</TableHead>
+                  <TableHead>Payment Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -1153,7 +1156,9 @@ function AdminMemberManagement() {
                   <TableRow key={student.id}>
                     <TableCell className="font-medium">{student.name}</TableCell>
                     <TableCell>{student.rollNumber}</TableCell>
-                    <TableCell>{student.email}</TableCell>
+                    <TableCell className="text-sm text-gray-600">{student.email}</TableCell>
+                    <TableCell>{student.batch || '-'}</TableCell>
+                    <TableCell>{student.year || '-'}</TableCell>
                     <TableCell>
                       <Badge variant={student.plan === 'Monthly' ? 'default' : 'secondary'}>
                         {student.plan}
@@ -1163,6 +1168,11 @@ function AdminMemberManagement() {
                       <span className={student.walletBalance < 0 ? 'text-red-600 font-semibold' : 'text-green-600 font-semibold'}>
                         ₹{student.walletBalance.toFixed(2)}
                       </span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={student.paymentStatus === 'Paid' ? 'default' : 'destructive'}>
+                        {student.paymentStatus || 'Paid'}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
