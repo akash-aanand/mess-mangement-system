@@ -1045,45 +1045,94 @@ function AdminMemberManagement() {
           <h2 className="text-3xl font-bold text-gray-800">Student Management</h2>
           <p className="text-gray-600 mt-1">Manage student accounts and subscriptions</p>
         </div>
-        <Button
-          onClick={() => {
-            setEditingStudent(null);
-            setFormData({ name: '', rollNumber: '', email: '', plan: 'Monthly', walletBalance: 0, roomNo: '' });
-            setIsAddDialogOpen(true);
-          }}
-          className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800"
-          data-testid="add-student-button"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Add New Student
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            onClick={handleDownloadCSV}
+            variant="outline"
+            className="border-green-600 text-green-600 hover:bg-green-50"
+            data-testid="download-csv-button"
+          >
+            <Receipt className="w-4 h-4 mr-2" />
+            Download CSV
+          </Button>
+          <Button
+            onClick={() => {
+              setEditingStudent(null);
+              setFormData({ name: '', rollNumber: '', email: '', plan: 'Monthly', walletBalance: 0, roomNo: '', batch: '', year: '', paymentStatus: 'Paid' });
+              setIsAddDialogOpen(true);
+            }}
+            className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800"
+            data-testid="add-student-button"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add New Student
+          </Button>
+        </div>
       </div>
 
       <Card className="shadow-md">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <Input
-                  placeholder="Search by name or roll number..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                  data-testid="search-student-input"
-                />
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    placeholder="Search by name or roll number..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                    data-testid="search-student-input"
+                  />
+                </div>
               </div>
             </div>
-            <Select value={filterPlan} onValueChange={setFilterPlan}>
-              <SelectTrigger className="w-full sm:w-48" data-testid="filter-plan-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Plans</SelectItem>
-                <SelectItem value="Monthly">Monthly</SelectItem>
-                <SelectItem value="Per-Meal">Per-Meal</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <Select value={filterPlan} onValueChange={setFilterPlan}>
+                <SelectTrigger data-testid="filter-plan-select">
+                  <SelectValue placeholder="All Plans" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Plans</SelectItem>
+                  <SelectItem value="Monthly">Monthly</SelectItem>
+                  <SelectItem value="Per-Meal">Per-Meal</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={filterBatch} onValueChange={setFilterBatch}>
+                <SelectTrigger data-testid="filter-batch-select">
+                  <SelectValue placeholder="All Batches" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Batches</SelectItem>
+                  <SelectItem value="2024">2024</SelectItem>
+                  <SelectItem value="2023">2023</SelectItem>
+                  <SelectItem value="2022">2022</SelectItem>
+                  <SelectItem value="2021">2021</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={filterYear} onValueChange={setFilterYear}>
+                <SelectTrigger data-testid="filter-year-select">
+                  <SelectValue placeholder="All Years" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Years</SelectItem>
+                  <SelectItem value="1st Year">1st Year</SelectItem>
+                  <SelectItem value="2nd Year">2nd Year</SelectItem>
+                  <SelectItem value="3rd Year">3rd Year</SelectItem>
+                  <SelectItem value="4th Year">4th Year</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={filterPayment} onValueChange={setFilterPayment}>
+                <SelectTrigger data-testid="filter-payment-select">
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="Paid">Paid</SelectItem>
+                  <SelectItem value="Unpaid">Unpaid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
