@@ -985,7 +985,7 @@ function AdminMemberManagement() {
       }
       setIsAddDialogOpen(false);
       setEditingStudent(null);
-      setFormData({ name: '', rollNumber: '', email: '', plan: 'Monthly', walletBalance: 0, roomNo: '' });
+      setFormData({ name: '', rollNumber: '', email: '', plan: 'Monthly', walletBalance: 0, roomNo: '', batch: '', year: '', paymentStatus: 'Paid' });
       fetchData();
     } catch (error) {
       toast.error('Failed to save student');
@@ -1000,9 +1000,30 @@ function AdminMemberManagement() {
       email: student.email,
       plan: student.plan,
       walletBalance: student.walletBalance,
-      roomNo: student.roomNo || ''
+      roomNo: student.roomNo || '',
+      batch: student.batch || '',
+      year: student.year || '',
+      paymentStatus: student.paymentStatus || 'Paid'
     });
     setIsAddDialogOpen(true);
+  };
+
+  const handleDownloadCSV = async () => {
+    try {
+      const response = await axios.get(`${API}/students/export/csv`, {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'students.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success('CSV downloaded successfully');
+    } catch (error) {
+      toast.error('Failed to download CSV');
+    }
   };
 
   const handleDeleteStudent = async (studentId) => {
