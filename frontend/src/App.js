@@ -947,6 +947,9 @@ function AdminMemberManagement() {
   const { students, setStudents, fetchData } = useContext(AppContext);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPlan, setFilterPlan] = useState('all');
+  const [filterBatch, setFilterBatch] = useState('all');
+  const [filterYear, setFilterYear] = useState('all');
+  const [filterPayment, setFilterPayment] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
   const [formData, setFormData] = useState({
@@ -955,14 +958,20 @@ function AdminMemberManagement() {
     email: '',
     plan: 'Monthly',
     walletBalance: 0,
-    roomNo: ''
+    roomNo: '',
+    batch: '',
+    year: '',
+    paymentStatus: 'Paid'
   });
 
   const filteredStudents = students.filter(s => {
     const matchesSearch = s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           s.rollNumber.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesPlan = filterPlan === 'all' || s.plan === filterPlan;
-    return matchesSearch && matchesPlan;
+    const matchesBatch = filterBatch === 'all' || s.batch === filterBatch;
+    const matchesYear = filterYear === 'all' || s.year === filterYear;
+    const matchesPayment = filterPayment === 'all' || s.paymentStatus === filterPayment;
+    return matchesSearch && matchesPlan && matchesBatch && matchesYear && matchesPayment;
   });
 
   const handleSaveStudent = async () => {
