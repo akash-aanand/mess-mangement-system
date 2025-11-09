@@ -1212,25 +1212,28 @@ function AdminMemberManagement() {
               {editingStudent ? 'Update student information' : 'Enter student details to create a new account'}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                data-testid="student-name-input"
-              />
+          <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  data-testid="student-name-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="rollNumber">Roll Number</Label>
+                <Input
+                  id="rollNumber"
+                  value={formData.rollNumber}
+                  onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
+                  data-testid="student-roll-input"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="rollNumber">Roll Number</Label>
-              <Input
-                id="rollNumber"
-                value={formData.rollNumber}
-                onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
-                data-testid="student-roll-input"
-              />
-            </div>
+            
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -1241,36 +1244,85 @@ function AdminMemberManagement() {
                 data-testid="student-email-input"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="roomNo">Room No</Label>
-              <Input
-                id="roomNo"
-                value={formData.roomNo}
-                onChange={(e) => setFormData({ ...formData, roomNo: e.target.value })}
-                data-testid="student-room-input"
-              />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="batch">Batch</Label>
+                <Select value={formData.batch} onValueChange={(val) => setFormData({ ...formData, batch: val })}>
+                  <SelectTrigger data-testid="student-batch-select">
+                    <SelectValue placeholder="Select Batch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2024">2024</SelectItem>
+                    <SelectItem value="2023">2023</SelectItem>
+                    <SelectItem value="2022">2022</SelectItem>
+                    <SelectItem value="2021">2021</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="year">Year</Label>
+                <Select value={formData.year} onValueChange={(val) => setFormData({ ...formData, year: val })}>
+                  <SelectTrigger data-testid="student-year-select">
+                    <SelectValue placeholder="Select Year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1st Year">1st Year</SelectItem>
+                    <SelectItem value="2nd Year">2nd Year</SelectItem>
+                    <SelectItem value="3rd Year">3rd Year</SelectItem>
+                    <SelectItem value="4th Year">4th Year</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="plan">Plan</Label>
-              <Select value={formData.plan} onValueChange={(val) => setFormData({ ...formData, plan: val })}>
-                <SelectTrigger data-testid="student-plan-select">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Monthly">Monthly</SelectItem>
-                  <SelectItem value="Per-Meal">Per-Meal</SelectItem>
-                </SelectContent>
-              </Select>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="roomNo">Room No</Label>
+                <Input
+                  id="roomNo"
+                  value={formData.roomNo}
+                  onChange={(e) => setFormData({ ...formData, roomNo: e.target.value })}
+                  data-testid="student-room-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="plan">Plan</Label>
+                <Select value={formData.plan} onValueChange={(val) => setFormData({ ...formData, plan: val })}>
+                  <SelectTrigger data-testid="student-plan-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Monthly">Monthly</SelectItem>
+                    <SelectItem value="Per-Meal">Per-Meal</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="walletBalance">Initial Wallet Balance</Label>
-              <Input
-                id="walletBalance"
-                type="number"
-                value={formData.walletBalance}
-                onChange={(e) => setFormData({ ...formData, walletBalance: parseFloat(e.target.value) || 0 })}
-                data-testid="student-wallet-input"
-              />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="walletBalance">Initial Wallet Balance</Label>
+                <Input
+                  id="walletBalance"
+                  type="number"
+                  value={formData.walletBalance}
+                  onChange={(e) => setFormData({ ...formData, walletBalance: parseFloat(e.target.value) || 0 })}
+                  data-testid="student-wallet-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="paymentStatus">Payment Status</Label>
+                <Select value={formData.paymentStatus} onValueChange={(val) => setFormData({ ...formData, paymentStatus: val })}>
+                  <SelectTrigger data-testid="student-payment-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Paid">Paid</SelectItem>
+                    <SelectItem value="Unpaid">Unpaid</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
           <DialogFooter>
