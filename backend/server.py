@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Body
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -9,6 +10,8 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+import csv
+import io
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -44,6 +47,9 @@ class Student(BaseModel):
     plan: str  # 'Monthly' or 'Per-Meal'
     walletBalance: float
     roomNo: Optional[str] = None
+    batch: Optional[str] = None
+    year: Optional[str] = None
+    paymentStatus: Optional[str] = "Paid"  # 'Paid' or 'Unpaid'
     attendanceHistory: List[dict] = Field(default_factory=list)
     transactions: List[dict] = Field(default_factory=list)
 
@@ -54,6 +60,9 @@ class StudentCreate(BaseModel):
     plan: str
     walletBalance: float = 0
     roomNo: Optional[str] = None
+    batch: Optional[str] = None
+    year: Optional[str] = None
+    paymentStatus: Optional[str] = "Paid"
 
 class WalletUpdate(BaseModel):
     amount: float
@@ -139,6 +148,9 @@ async def login(credentials: LoginRequest):
                 "plan": "Monthly",
                 "walletBalance": 1250.0,
                 "roomNo": "B-201",
+                "batch": "2024",
+                "year": "2nd Year",
+                "paymentStatus": "Paid",
                 "attendanceHistory": [],
                 "transactions": [
                     {"date": "2024-06-15", "description": "Wallet Top-up", "amount": 1000.0},
@@ -208,15 +220,51 @@ async def update_wallet(student_id: str, wallet_update: WalletUpdate):
         "amount": wallet_update.amount
     }
     
+    # Update payment status based on balance
+    payment_status = "Paid" if new_balance >= 0 else "Unpaid"
+    
     await db.students.update_one(
         {"id": student_id},
         {
-            "$set": {"walletBalance": new_balance},
+            "$set": {"walletBalance": new_balance, "paymentStatus": payment_status},
             "$push": {"transactions": new_transaction}
         }
     )
     
     return {"success": True, "newBalance": new_balance}
+
+@api_router.get("/students/export/csv")
+async def export_students_csv():
+    """Export all students to CSV"""
+    students = await db.students.find({}, {"_id": 0}).to_list(1000)
+    
+    # Create CSV in memory
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=[
+        'name', 'rollNumber', 'email', 'batch', 'year', 'plan', 
+        'walletBalance', 'paymentStatus', 'roomNo'
+    ])
+    
+    writer.writeheader()
+    for student in students:
+        writer.writerow({
+            'name': student.get('name', ''),
+            'rollNumber': student.get('rollNumber', ''),
+            'email': student.get('email', ''),
+            'batch': student.get('batch', ''),
+            'year': student.get('year', ''),
+            'plan': student.get('plan', ''),
+            'walletBalance': student.get('walletBalance', 0),
+            'paymentStatus': student.get('paymentStatus', 'Paid'),
+            'roomNo': student.get('roomNo', '')
+        })
+    
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=students.csv"}
+    )
 
 # ============= MENU ROUTES =============
 
@@ -340,10 +388,14 @@ async def mark_attendance(attendance: AttendanceMark):
     # Deduct from wallet for Per-Meal plan
     if student["plan"] == "Per-Meal":
         meal_cost = -75.0
+        new_balance = student["walletBalance"] + meal_cost
+        payment_status = "Paid" if new_balance >= 0 else "Unpaid"
+        
         await db.students.update_one(
             {"id": attendance.studentId},
             {
                 "$inc": {"walletBalance": meal_cost},
+                "$set": {"paymentStatus": payment_status},
                 "$push": {
                     "transactions": {
                         "date": today,
@@ -441,7 +493,7 @@ async def shutdown_db_client():
 async def init_sample_data():
     """Initialize sample data if collections are empty"""
     
-    # Initialize students
+    # Initialize students with more diverse data
     if await db.students.count_documents({}) == 0:
         sample_students = [
             {
@@ -452,6 +504,9 @@ async def init_sample_data():
                 "plan": "Monthly",
                 "walletBalance": 2500.0,
                 "roomNo": "A-101",
+                "batch": "2024",
+                "year": "1st Year",
+                "paymentStatus": "Paid",
                 "attendanceHistory": [],
                 "transactions": [{"date": "2024-01-01", "description": "Monthly Subscription", "amount": -3000.0}]
             },
@@ -463,6 +518,9 @@ async def init_sample_data():
                 "plan": "Per-Meal",
                 "walletBalance": 1500.0,
                 "roomNo": "A-102",
+                "batch": "2024",
+                "year": "1st Year",
+                "paymentStatus": "Paid",
                 "attendanceHistory": [],
                 "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 2000.0}]
             },
@@ -474,6 +532,9 @@ async def init_sample_data():
                 "plan": "Monthly",
                 "walletBalance": -500.0,
                 "roomNo": "B-201",
+                "batch": "2023",
+                "year": "2nd Year",
+                "paymentStatus": "Unpaid",
                 "attendanceHistory": [],
                 "transactions": [{"date": "2024-01-01", "description": "Monthly Subscription", "amount": -3000.0}]
             },
@@ -485,8 +546,123 @@ async def init_sample_data():
                 "plan": "Monthly",
                 "walletBalance": 3000.0,
                 "roomNo": "B-202",
+                "batch": "2023",
+                "year": "2nd Year",
+                "paymentStatus": "Paid",
                 "attendanceHistory": [],
                 "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 5000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Neha Patel",
+                "rollNumber": "CS005",
+                "email": "neha@example.com",
+                "plan": "Per-Meal",
+                "walletBalance": 800.0,
+                "roomNo": "C-101",
+                "batch": "2022",
+                "year": "3rd Year",
+                "paymentStatus": "Paid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 1000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Arjun Reddy",
+                "rollNumber": "CS006",
+                "email": "arjun@example.com",
+                "plan": "Monthly",
+                "walletBalance": -1200.0,
+                "roomNo": "C-102",
+                "batch": "2022",
+                "year": "3rd Year",
+                "paymentStatus": "Unpaid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Monthly Subscription", "amount": -3000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Kavya Iyer",
+                "rollNumber": "CS007",
+                "email": "kavya@example.com",
+                "plan": "Monthly",
+                "walletBalance": 4500.0,
+                "roomNo": "D-101",
+                "batch": "2021",
+                "year": "4th Year",
+                "paymentStatus": "Paid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 5000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Rahul Verma",
+                "rollNumber": "CS008",
+                "email": "rahul@example.com",
+                "plan": "Per-Meal",
+                "walletBalance": 2200.0,
+                "roomNo": "D-102",
+                "batch": "2021",
+                "year": "4th Year",
+                "paymentStatus": "Paid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 3000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Sneha Nair",
+                "rollNumber": "CS009",
+                "email": "sneha@example.com",
+                "plan": "Monthly",
+                "walletBalance": 1800.0,
+                "roomNo": "E-101",
+                "batch": "2024",
+                "year": "1st Year",
+                "paymentStatus": "Paid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 2000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Aditya Kumar",
+                "rollNumber": "CS010",
+                "email": "aditya@example.com",
+                "plan": "Per-Meal",
+                "walletBalance": -300.0,
+                "roomNo": "E-102",
+                "batch": "2023",
+                "year": "2nd Year",
+                "paymentStatus": "Unpaid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Meal", "amount": -500.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Divya Chopra",
+                "rollNumber": "CS011",
+                "email": "divya@example.com",
+                "plan": "Monthly",
+                "walletBalance": 3200.0,
+                "roomNo": "F-101",
+                "batch": "2022",
+                "year": "3rd Year",
+                "paymentStatus": "Paid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Wallet Top-up", "amount": 4000.0}]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "name": "Karthik Krishnan",
+                "rollNumber": "CS012",
+                "email": "karthik@example.com",
+                "plan": "Monthly",
+                "walletBalance": 2700.0,
+                "roomNo": "F-102",
+                "batch": "2021",
+                "year": "4th Year",
+                "paymentStatus": "Paid",
+                "attendanceHistory": [],
+                "transactions": [{"date": "2024-01-01", "description": "Monthly Subscription", "amount": -3000.0}]
             }
         ]
         await db.students.insert_many(sample_students)
